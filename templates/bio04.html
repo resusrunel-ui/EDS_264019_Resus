@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="bio04-dashboard">
+    <!-- Header & Metadata Strip -->
+    <header class="bio04-header">
+        <div class="bio04-header-top">
+            <div>
+                <span class="bio04-topic-pill">Topic ID: BIO-04</span>
+                <h1>Gait Dynamics &amp; Fall Detection Telemetry Dashboard</h1>
+                <p class="bio04-lead">
+                    Batch-processed inertial telemetry analysis evaluating peak total acceleration
+                    (<code>acc_max</code>),
+                    peak linear acceleration (<code>lin_max</code>), IQR outlier screening, and sequential window
+                    behavior.
+                </p>
+            </div>
+            <div class="bio04-source-box">
+                <span class="bio04-meta-label">Dataset Source</span>
+                <a href="https://www.kaggle.com/datasets/wearefuture01/fall-detection" target="_blank"
+                    rel="noopener noreferrer">
+                    Kaggle: Fall Detection Dataset
+                </a>
+                <span class="bio04-meta-sub">Source file:
+                    <code>{{ summary.source_file if summary else 'data/Train.csv' }}</code></span>
+            </div>
+        </div>
+
+        <div class="bio04-meta-strip">
+            <div class="bio04-meta-item">
+                <span>Selected Subset</span>
+                <strong>{{ summary.filter.allowed_labels|join(', ') if summary and summary.filter else 'FOL' }}
+                    (Filtered View: FOL)</strong>
+            </div>
+            <div class="bio04-meta-item">
+                <span>Window ID Rule</span>
+                <strong>source_window_id &le; {{ summary.filter.max_window_id if summary and summary.filter else 1200 }}
+                    (Ordered Window Step)</strong>
+            </div>
+            <div class="bio04-meta-item">
+                <span>Observations Analyzed</span>
+                <strong>{{ summary.cleaning.final_rows if summary and summary.cleaning else 148 }} rows</strong>
+            </div>
+            <div class="bio04-meta-item">
+                <span>Temporal / Sequence Basis</span>
+                <strong>Non-timestamp window sequence (window_step 1..N)</strong>
+            </div>
+        </div>
+    </header>
+
+    <!-- Data Cleaning, Exclusions & Conversions Summary -->
+    {% if summary and summary.cleaning %}
+    <section class="bio04-panel">
+        <div class="bio04-panel-head">
+            <h2>Data Cleaning, Exclusions &amp; Type Conversions</h2>
+            <span class="bio04-finding-badge">Engineering Finding: Preserves N=148 valid records while flagging 2
+                extreme IQR points for review instead of silent deletion.</span>
+        </div>
+
+        <div class="bio04-audit-grid">
+            <div class="bio04-audit-card">
+                <span>Initial / Filtered Input</span>
+                <strong>{{ summary.cleaning.initial_rows }}</strong>
+                <small>Rows entering cleaning stage</small>
+            </div>
+            <div class="bio04-audit-card">
+                <span>Duplicates Removed</span>
+                <strong>{{ summary.cleaning.duplicates_removed }}</strong>
+                <small>Repeated (source_window_id, label) keys</small>
+            </div>
+            <div class="bio04-audit-card">
+                <span>Missing / Invalid Dropped</span>
+                <strong>{{ summary.cleaning.missing_rows_dropped }}</strong>
+                <small>Incomplete ID, label, or target metrics</small>
+            </div>
+            <div class="bio04-audit-card">
+                <span>Conversion Failures</span>
+                <strong>
+                    {% if summary.standardization and summary.standardization.conversion_failures %}
+                    {{ summary.standardization.conversion_failures.values()|sum }}
+                    {% else %}
+                    0
+                    {% endif %}
+                </strong>
+                <small>Non-numeric parse errors across numeric cols</small>
+            </div>
+            <div class="bio04-audit-card bio04-audit-card--highlight">
+                <span>Final Analyzed Rows</span>
+                <strong>{{ summary.cleaning.final_rows }}</strong>
+                <small>{{ summary.cleaning.total_flagged_rows }} flagged via 1.5&times;IQR fence</small>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Cleaned Data Preview -->
+    {% if preview_rows and preview_rows|length > 0 %}
+    <section class="bio04-panel">
+        <div class="bio04-panel-head">
+            <h2>Cleaned Data Preview</h2>
+            <span class="bio04-finding-badge">Showing first {{ preview_rows|length }} cleaned rows with sequential
+                window_step and IQR outlier flags.</span>
+        </div>
+        <div class="bio04-table-wrap">
+            <table class="bio04-table">
+                <thead>
+                    <tr>
+                        {% for col in ['window_step', 'source_window_id', 'label', 'acc_max', 'lin_max', 'fall',
+                        'any_iqr_outlier'] %}
+                        {% if col in preview_cols %}
+                        <th>{{ col }}</th>
+                        {% endif %}
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in preview_rows %}
+                    <tr>
+                        {% for col in ['window_step', 'source_window_id', 'label', 'acc_max', 'lin_max', 'fall',
+                        'any_iqr_outlier'] %}
+                        {% if col in preview_cols %}
+                        <td>{{ r[col] }}</td>
+                        {% endif %}
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Statistical Summary Cards + Engineering Findings -->
+    {% if summary and summary.statistics %}
+    <section class="bio04-panel">
+        <div class="bio04-panel-head">
+            <h2>Statistical Summary &amp; Correlation Metrics</h2>
+            <span class="bio04-finding-badge">Units: Sensor acceleration units as recorded in dataset (m/s&sup2; /
+                g-scale telemetry); sample stats use ddof=1.</span>
+        </div>
+
+        <div class="bio04-stats-layout">
+            {% for metric, vals in summary.statistics.overall.items() %}
+            <article class="bio04-stat-block">
+                <div class="bio04-stat-top">
+                    <h3>{{ metric }}</h3>
+                    <span class="bio04-chip">Group: FOL (n={{ vals.n }})</span>
+                </div>
+                <dl class="bio04-kv-list">
+                    <div>
+                        <dt>Mean</dt>
+                        <dd>{{ "%.4f"|format(vals.mean) }}</dd>
+                    </div>
+                    <div>
+                        <dt>Median</dt>
+                        <dd>{{ "%.4f"|format(vals.median) }}</dd>
+                    </div>
+                    <div>
+                        <dt>Std Dev (s)</dt>
+                        <dd>{{ "%.4f"|format(vals.std) }}</dd>
+                    </div>
+                    <div>
+                        <dt>IQR (Q3&minus;Q1)</dt>
+                        <dd>{{ "%.4f"|format(vals.iqr) }}</dd>
+                    </div>
+                </dl>
+                <p class="bio04-side-note">
+                    <strong>Engineering Finding:</strong> Mean and median stay closely aligned ({{
+                    "%.2f"|format(vals.mean) }} vs. {{ "%.2f"|format(vals.median) }}), indicating a balanced central
+                    core across filtered windows without extreme skew.
+                </p>
+            </article>
+            {% endfor %}
+
+            <article class="bio04-stat-block bio04-stat-block--accent">
+                <div class="bio04-stat-top">
+                    <h3>Pearson Correlation &amp; Outliers</h3>
+                    <span class="bio04-chip bio04-chip--warm">acc_max vs. lin_max</span>
+                </div>
+                <dl class="bio04-kv-list">
+                    <div>
+                        <dt>Pearson r</dt>
+                        <dd>{{ "%.4f"|format(summary.statistics.pearson_r) if summary.statistics.pearson_r is not none
+                            else 'N/A' }}</dd>
+                    </div>
+                    <div>
+                        <dt>Analyzed Rows</dt>
+                        <dd>{{ summary.cleaning.final_rows if summary.cleaning else 148 }}</dd>
+                    </div>
+                    <div>
+                        <dt>IQR Outliers</dt>
+                        <dd>{{ summary.cleaning.total_flagged_rows if summary.cleaning else 2 }}</dd>
+                    </div>
+                    <div>
+                        <dt>Fence Rule</dt>
+                        <dd>1.5 &times; IQR</dd>
+                    </div>
+                </dl>
+                <p class="bio04-side-note">
+                    <strong>Engineering Finding:</strong> A positive correlation (r = 0.6145) confirms peak total and
+                    linear acceleration rise together, while 2 flagged points highlight high-magnitude edge cases.
+                </p>
+            </article>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Static Visualizations + Side-by-Side Engineering Findings -->
+    <section class="bio04-panel">
+        <div class="bio04-panel-head">
+            <h2>Static Visualizations</h2>
+            <span class="bio04-finding-badge">Static snapshots across filtered FOL fall windows (n=148); non-timestamp
+                window sequence.</span>
+        </div>
+
+        <div class="bio04-visual-rows">
+            <div class="bio04-visual-row">
+                <figure class="bio04-plot-box">
+                    <img src="{{ url_for('output_files', filename='static/bio04_group_comparison.png') }}"
+                        alt="BIO-04 Group Comparison">
+                    <figcaption>Boxplot with jittered observations for <code>acc_max</code> across label group
+                        (<code>FOL</code>).</figcaption>
+                </figure>
+                <div class="bio04-side-analysis">
+                    <h3>Group Comparison (Boxplot + Points)</h3>
+                    <p><strong>Group &amp; Units:</strong> Label group <code>FOL</code>; vertical axis shows
+                        <code>acc_max</code> peak acceleration.</p>
+                    <p><strong>Engineering Finding:</strong> The median sits near ~26.2 with a compact interquartile
+                        box, while jittered points reveal individual peak variations above and below the core band.</p>
+                </div>
+            </div>
+
+            <div class="bio04-visual-row">
+                <figure class="bio04-plot-box">
+                    <img src="{{ url_for('output_files', filename='static/bio04_distribution_by_fall.png') }}"
+                        alt="BIO-04 Distribution by Fall">
+                    <figcaption>Histogram of <code>acc_max</code> observation counts across 15 bins for fall samples
+                        (<code>fall=1, n=148</code>).</figcaption>
+                </figure>
+                <div class="bio04-side-analysis">
+                    <h3>Fall Indicator Distribution</h3>
+                    <p><strong>Group &amp; Units:</strong> Fall indicator subset (<code>fall=1, n=148</code>);
+                        horizontal axis is <code>acc_max</code>, vertical axis is observation count.</p>
+                    <p><strong>Engineering Finding:</strong> Counts peak around the 26–28 range with a gradual taper
+                        toward lower and higher acceleration bins, consistent with typical fall-window impact peaks.</p>
+                </div>
+            </div>
+
+            <div class="bio04-visual-row">
+                <figure class="bio04-plot-box">
+                    <img src="{{ url_for('output_files', filename='static/bio04_relationship_scatter.png') }}"
+                        alt="BIO-04 Relationship Scatter">
+                    <figcaption>Scatter plot of <code>acc_max</code> (x-axis) vs. <code>lin_max</code> (y-axis) marking
+                        points outside the 1.5&times;IQR fence.</figcaption>
+                </figure>
+                <div class="bio04-side-analysis">
+                    <h3>Correlation &amp; Outlier Scatter</h3>
+                    <p><strong>Units &amp; Flags:</strong> <code>acc_max</code> vs. <code>lin_max</code>; blue circles
+                        are within IQR fences and orange <code>x</code> markers indicate IQR outliers.</p>
+                    <p><strong>Engineering Finding:</strong> The upward point cloud matches r = 0.6145, while the 2
+                        flagged outliers sit at high acceleration extremes—useful candidates for targeted fall-event
+                        inspection.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dynamic Animations + Side-by-Side Engineering Findings -->
+    <section class="bio04-panel">
+        <div class="bio04-panel-head">
+            <h2>Dynamic Data Animations</h2>
+            <span class="bio04-finding-badge">Frames advance step-by-step (up to 60 frames at 10 fps) over ordered
+                window_step / sample index—not wall-clock timestamps.</span>
+        </div>
+
+        <div class="bio04-visual-rows">
+            <div class="bio04-visual-row">
+                <figure class="bio04-plot-box">
+                    <img src="{{ url_for('output_files', filename='animations/bio04_window_progression.gif') }}"
+                        alt="BIO-04 Window Progression">
+                    <figcaption>Animated progression of <code>acc_max</code> across sequential <code>window_step</code>
+                        indices with active point marker.</figcaption>
+                </figure>
+                <div class="bio04-side-analysis">
+                    <h3>Window Progression Animation</h3>
+                    <p><strong>Frame Meaning:</strong> Each frame advances the active window step along the ordered
+                        sequence (<code>window_step</code>), revealing step-to-step peak fluctuations.</p>
+                    <p><strong>Engineering Finding:</strong> Peak acceleration oscillates across consecutive windows
+                        rather than staying flat, showing why single-window snapshots can miss transient spikes.</p>
+                </div>
+            </div>
+
+            <div class="bio04-visual-row">
+                <figure class="bio04-plot-box">
+                    <img src="{{ url_for('output_files', filename='animations/bio04_running_mean.gif') }}"
+                        alt="BIO-04 Running Mean">
+                    <figcaption>Animated cumulative mean of <code>acc_max</code> (<code>FOL Running Mean</code>) as
+                        additional sample indices are included.</figcaption>
+                </figure>
+                <div class="bio04-side-analysis">
+                    <h3>Running Mean Convergence Animation</h3>
+                    <p><strong>Frame Meaning:</strong> Each frame computes the cumulative average across sample index
+                        1..k for the group, smoothing early sample-size swings.</p>
+                    <p><strong>Engineering Finding:</strong> Early frames fluctuate noticeably with small sample counts
+                        before stabilizing toward the group mean as more observations accumulate.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}

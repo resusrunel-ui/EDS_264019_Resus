@@ -1,0 +1,101 @@
+{
+  "source_file": "data/Train.csv",
+  "cleaned_file": "data\\cleaned_bio04_subset.csv",
+  "standardization": {
+    "conversion_failures": {
+      "acc_max": 0,
+      "gyro_max": 0,
+      "acc_kurtosis": 0,
+      "gyro_kurtosis": 0,
+      "lin_max": 0,
+      "acc_skewness": 0,
+      "gyro_skewness": 0,
+      "post_gyro_max": 0,
+      "post_lin_max": 0,
+      "fall": 0
+    }
+  },
+  "filter": {
+    "allowed_labels": [
+      "WAL",
+      "FOL"
+    ],
+    "max_window_id": 1200,
+    "row_counts": {
+      "before_filter": 1428,
+      "after_label_filter": 242,
+      "after_window_filter": 148
+    }
+  },
+  "cleaning": {
+    "initial_rows": 148,
+    "duplicates_removed": 0,
+    "missing_rows_dropped": 0,
+    "final_rows": 148,
+    "iqr_outlier_counts": {
+      "acc_max": 0,
+      "lin_max": 2
+    },
+    "total_flagged_rows": 2
+  },
+  "statistics": {
+    "metrics": [
+      "acc_max",
+      "lin_max"
+    ],
+    "group_column": "label",
+    "overall": {
+      "acc_max": {
+        "n": 148,
+        "ddof": 1,
+        "mean": 25.93768531006287,
+        "median": 26.184592349439868,
+        "std": 3.173258861454753,
+        "variance": 10.069571801801114,
+        "iqr": 4.180206964655415,
+        "range": 15.457936403238893,
+        "skewness_moment": -0.040966622858451374
+      },
+      "lin_max": {
+        "n": 148,
+        "ddof": 1,
+        "mean": 10.52719590572112,
+        "median": 10.524511191630346,
+        "std": 3.1567319853372187,
+        "variance": 9.964956827251058,
+        "iqr": 3.8484322734869654,
+        "range": 20.848574168038027,
+        "skewness_moment": 0.9420067321011458
+      }
+    },
+    "pearson_r": 0.6145296849036979,
+    "groups": {
+      "FOL": {
+        "count": 148,
+        "acc_max": {
+          "mean": 25.93768531006287,
+          "median": 26.184592349439868,
+          "std": 3.173258861454753,
+          "variance": 10.069571801801114
+        },
+        "lin_max": {
+          "mean": 10.52719590572112,
+          "median": 10.524511191630346,
+          "std": 3.1567319853372187,
+          "variance": 9.964956827251058
+        }
+      }
+    }
+  },
+  "visualizations": {
+    "static": [
+      "outputs\\static\\bio04_group_comparison.png",
+      "outputs\\static\\bio04_distribution_by_fall.png",
+      "outputs\\static\\bio04_relationship_scatter.png"
+    ],
+    "animations": [
+      "outputs\\animations\\bio04_window_progression.gif",
+      "outputs\\animations\\bio04_running_mean.gif"
+    ]
+  }
+}

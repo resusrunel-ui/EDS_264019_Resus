@@ -1,0 +1,16 @@
+<!-- Modify the Register Template Layout -->
+{% extends 'base.html' %}
+{% block content %}
+<h2>Create a New Account</h2>
+<p>Please fill in the details below:</p>
+<form method="POST">
+    {{ form.hidden_tag() }}
+    <div>
+        {{ form.email.label }}<br>
+        <!-- Add Class to Email Field -->
+        {{ form.email(size=30, class_="input-field") }}
+    </div>
+    <div>{{ form.password.label }}<br>{{ form.password(size=30) }}</div>
+    <div>{{ form.submit(class_="btn") }}</div>
+</form>
+{% endblock %}
